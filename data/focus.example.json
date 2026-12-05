@@ -1,0 +1,6 @@
+{
+  "focuses": [
+    {"name": "petroleo", "roles": ["Petroleum Engineer", "Reservoir Engineer", "Production Engineer", "Drilling Engineer"]},
+    {"name": "plan-b-proyectos", "roles": ["Project Manager energy", "Operations Engineer", "HSE / Root cause analysis engineer"]}
+  ]
+}

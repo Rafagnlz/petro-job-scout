@@ -1,156 +1,48 @@
-# The Observable Job Agent
+# 🧭 Petro Job Scout
 
-<div align="center">
-  <h3>Job Scout: a real AI job-matching agent you can see inside</h3>
-  <p>Upload your CV (PDF). Get real openings ranked 0 to 100 for fit, honest gap explanations, and a tailored application pack. Every LLM and tool call traced in <a href="https://www.comet.com/docs/opik/">Opik</a> from run one.</p>
-  <p><strong>The human applies. The agent never submits.</strong></p>
-</div>
+**An AI agent that runs your job search every morning: it searches, scores every opening 0-100, prepares a tailored CV and cover letter for the best ones, and records everything in a tracker by itself. You review and press "Apply". The agent never sends an application for you.**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12+-blue.svg" alt="Python Version">
-  <img src="https://img.shields.io/badge/LangGraph-1.1+-ff6f00.svg" alt="LangGraph">
-  <img src="https://img.shields.io/badge/Opik-observability-6f42c1.svg" alt="Opik">
-  <img src="https://img.shields.io/badge/Gradio-5+-f97316.svg" alt="Gradio">
-  <img src="https://img.shields.io/badge/tests-129%20passing-brightgreen.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License">
-</p>
+**ES:** Un agente que busca trabajo cada mañana por ti: busca ofertas, las puntúa de 0 a 100 explicando el encaje y las brechas, prepara CV y carta a la medida de las mejores y **registra todo solo** en un panel con recordatorios de seguimiento. Tú revisas y decides dónde aplicar.
 
-<p align="center">
-  <img src="docs/images/architecture_part2.png" alt="Job Scout Phase 2 architecture" width="820">
-</p>
+![Flujo](docs/flujo.png)
 
-## 📚 The series
+Built for an engineer looking for oil & gas roles (plan B: project management and root-cause analysis), but the focus is just a file (`data/candidate/focus.json`), so it works for any profession.
 
-Every part ships as a GitHub release, so the code you clone matches the post you read.
+## What is new on top of the base project
 
-| Part | Focus | Blog post | Code release |
-|------|-------|-----------|--------------|
-| **1** | **Build** | [Build your own Job Agent - Part 1](https://jamwithai.substack.com/p/build-your-own-job-agent-part-1) | [`part1.0`](https://github.com/jamwithai/observable-job-agent/releases/tag/part1.0) |
-| **2** | **Extend, then evaluate** | [Build your own Job Agent - Part 2](https://jamwithai.substack.com/p/build-your-own-job-agent-part-2) | [`part2.0`](https://github.com/jamwithai/observable-job-agent/releases/tag/part2.0) |
-| **3 (this release)** | **Self-improve, with receipts** | [Build your own Job Agent - Part 3](https://jamwithai.substack.com/p/build-your-own-job-agent-part-3) | [`part3.0`](https://github.com/jamwithai/observable-job-agent/releases/tag/part3.0) |
-| 4 | Speak | coming soon | coming soon |
+This repo starts from the MIT-licensed [Observable Job Agent](https://github.com/jamwithai/observable-job-agent) (release `part3.0`: LangGraph agent, ranking, tailoring, fabrication validator, Opik tracing, 140 tests). Its original README is kept in [`docs/UPSTREAM_README.md`](docs/UPSTREAM_README.md). What this project adds (all in `src/job_scout/tracker/`):
 
-```bash
-# 📥 Clone the release that matches the part you are reading:
-git clone --branch part3.0 https://github.com/jamwithai/observable-job-agent
-```
+| Piece | What it does |
+|---|---|
+| **Automatic tracker** (`store.py`) | SQLite table nobody types into. Jobs enter as *nueva*, become *preparada* when the agent writes the CV + letter, *aplicada* when you press Apply. Re-finding a job never resets your progress (idempotent upsert); every change is kept in an event log. |
+| **Daily run** (`daily.py`) | Search → rank → record → prepare the top matches → refresh the dashboard. One search per *focus* (main roles, then plan B). Caps: at most 3 prepared packs/day (cost control). A failed run is logged and shown in red, never silent. |
+| **Dashboard** (`dashboard.py`) | Local page: ready to review, in progress, found, metrics (response rate), and **follow-up reminders** for applications with no answer after 10 days. Buttons work only from `127.0.0.1` with a per-session token. |
+| **Claude support** | `SCOUT_MODEL=anthropic:...` with your own `ANTHROPIC_API_KEY`. |
+| **Windows installer** | `scripts/install_windows.ps1 [-Schedule]` installs everything and schedules the 7:30 AM run. |
 
-## 🚀 Quick start
+## Install (Windows)
 
-Prerequisites: **Python 3.12+** and **[uv](https://docs.astral.sh/uv/getting-started/installation/)**.
+1. Download this repository (Code → Download ZIP) and unzip it, or `git clone` it.
+2. Open PowerShell in that folder and run: `.\scripts\install_windows.ps1 -Schedule`
+   It installs [uv](https://docs.astral.sh/uv/) (which brings the right Python), the dependencies, creates `.env` and opens it so **you** paste your `ANTHROPIC_API_KEY` there. No key is ever asked for or stored by the script.
+3. Open the app once and upload your CV: `uv run python -m job_scout.app`
+4. Edit `data/candidate/focus.json` (the installer copies it from `data/focus.example.json`) with the roles you want.
+5. First search: `uv run python -m job_scout.tracker.daily` · Your dashboard: `uv run python -m job_scout.tracker.dashboard`
 
-```bash
-git clone --branch part3.0 https://github.com/jamwithai/observable-job-agent
-cd observable-job-agent
-uv sync --all-groups
-cp .env.example .env    # add one LLM key (see below)
-make test               # 129 tests, no keys or network needed
-make app                # http://localhost:7860
-```
+Optional keys that add sources: `JSEARCH_API_KEY`, `ADZUNA_APP_ID/ADZUNA_APP_KEY` (see `.env.example`). Without them, Remotive (remote jobs) and the offline cache still work.
 
-**Keys, honestly:**
-- Tests, job sources (Remotive + offline cache), and the fabrication validator run with **no keys at all**.
-- The agent steps (profile extraction, ranking, tailoring) need **one LLM key**: `OPENAI_API_KEY`, or free via `SCOUT_MODEL=groq:...` (free tier) or `ollama:...` (local).
-- Opik tracing has its own free key: [`docs/opik_setup.md`](docs/opik_setup.md).
+## Honest limits
 
-The app remembers your CV and chosen locations between runs ("Start over" forgets). Jobs are always fetched fresh.
+- **It does not auto-apply, on purpose.** LinkedIn, Indeed and Upwork forbid automated access in their terms, and sending a CV nobody reviewed to real companies is a bad idea. The agent prepares; you apply.
+- **No LinkedIn API for searching jobs** exists for individuals (the job APIs are partner-only). Coverage comes from JSearch/Adzuna/Remotive, which aggregate other sources; how well they cover oil & gas roles in a given country has to be checked with a real search.
+- **Cost:** each daily run calls the LLM (search, ranking, up to 3 tailoring runs). It uses *your* API key; set the cap with `--max-prepare`, and a cheaper model for the search step with `SCOUT_FETCH_MODEL`.
+- **Not built yet:** automatic detection of replies from your email (interviews/rejections) — today you change the status with one click.
+- Personal data (`data/candidate`, `data/tracker`, `data/packs`) is git-ignored.
 
-## 📓 Interactive tutorials
+## Tests
 
-- [`notebooks/phase3_ollie.ipynb`](notebooks/phase3_ollie.ipynb): per-source timing, the same search with the fan-out on and off, and the assistant walkthrough with what to check each answer against
-- [`notebooks/phase2_evaluation.ipynb`](notebooks/phase2_evaluation.ipynb): the tailoring walkthrough, the stale-checkpoint bug live, datasets and eval suites (cost printed before every spend)
-- [`notebooks/phase1_walkthrough.ipynb`](notebooks/phase1_walkthrough.ipynb): the search agent end to end, reading your first trace
+`uv run pytest` → 153 tests (140 from the base project plus 13 for the tracker, daily run and dashboard; no network or keys needed). The daily pipeline is tested with the agent faked out: it checks the wiring (recording, idempotency, cost cap, visible failures), not the LLM.
 
-## ✨ What's inside
+## License
 
-- **A four-step wizard** (Resume, Profile, Jobs, Tailor) with streamed progress and a per-run cost footer
-- **You decide where to search**: locations and remote are your call, not the model's guess
-- **LLM-driven tool use**: the model picks the search arguments; you watch it choose in the trace
-- **Multi-source search**: JSearch, Adzuna, Remotive, plus a committed offline cache
-- **Grounded tailoring**: your CV becomes a typed corpus; every rewritten bullet carries a `corpus_ref` back to the real item
-- **A deterministic fabrication validator**: zero LLM calls, tunable thresholds (`SCOUT_FAB_*`), every report records the values it ran with
-- **PDF rendering with a degradation contract**: LaTeX via tectonic, falls back to `.tex` + Overleaf, never fails a run
-- **Per-source spans**: each job site is timed separately, so a slow search names the culprit instead of the total
-- **A pipeline regression suite**: `job-scout-search-suite` grades the cascade (no source over 8s, every source used contributed, the search returned something)
-- **A prompt tuned against a deterministic check**, not an LLM judge: fabrication 0.2768 to 0.1288 on fresh live jobs
-- **The full eval stack in Opik**: datasets from your own traces, experiments, LLM judges, an annotation queue, and judge-vs-human calibration
-
-Stack: LangGraph, LangChain, Opik, Gradio, Pydantic, httpx + pypdf.
-
-## 🏗️ Architecture
-
-CV extraction runs before the graph; the graph has one entry router and two doors:
-
-```
-extract_profile(cv) → Profile ─┐
-                               ▼
-  START → [route_entry] ── no selected job ──→ fetch_jobs → rank_jobs → [enough good matches?]
-              │                                    ↑                          │ no
-              │                                    └──── reformulate_query ◄──┘   │ yes → END
-              └── selected_job_id set ──→ tailor → validate_tailoring → END
-                  (reads profile + ranked jobs from the thread's checkpoint; nothing re-runs)
-```
-
-- `fetch_jobs`: the model chooses the `search_jobs` arguments (query, country, remote)
-- `rank_jobs`: batches of 4 (`SCOUT_RANK_BATCH`), capped at `SCOUT_MAX_JOBS` (default 10); scored jobs are never re-scored
-- `reformulate_query`: broadens thin results, at most 2 loops
-- `tailor` + `validate_tailoring`: a second invocation on the same thread; the checkpoint is the handoff
-
-Full walkthrough: [`docs/architecture.md`](docs/architecture.md) · Adding a job source: [`docs/extending_sources.md`](docs/extending_sources.md)
-
-## 📂 Project structure
-
-```
-observable-job-agent/
-├── src/job_scout/
-│   ├── app.py              # Gradio four-step wizard UI
-│   ├── candidate_store.py  # the persisted candidate: profile + CV text + preferences
-│   ├── runner.py           # one orchestration path for UI and batch (tracing, cost, latency)
-│   ├── profile.py          # CV text → Profile (pre-graph extraction)
-│   ├── corpus.py           # your CV as typed, addressable corpus items
-│   ├── validation.py       # deterministic fabrication validator (difflib, zero LLM)
-│   ├── renderer.py         # Jinja2 → LaTeX → PDF via tectonic (degrades to .tex)
-│   ├── evals/              # metrics.py: ProfileFieldAccuracy, FabricationRate, FitExplanationQuality
-│   ├── graph/              # graph.py (entry router + search + tailor), state, schemas, nodes/, prompts/
-│   ├── templates/          # cv.tex.j2, the single ATS-friendly CV template
-│   └── tools/              # jobs_api.py (the source cascade), cv_reader.py, research.py
-├── notebooks/              # phase1_walkthrough.ipynb, phase2_evaluation.ipynb
-├── scripts/                # batches, dataset builders, eval suites, annotation queue
-├── data/                   # cached_jobs.json, fixture_cvs/, fixture_linkedin/, labels/
-├── docs/                   # architecture, opik_setup, findings, baseline + batch reports
-└── tests/                  # 129 tests (LLM mocked, network mocked, Opik off)
-```
-
-## 🔧 Commands
-
-```bash
-make app           # launch the wizard
-make test          # run the suite
-make batch         # Part 1 baseline batch (prints projected cost first)
-make tailor-batch  # Part 2 tailoring batch
-make eval-datasets # push ranking + tailoring datasets to Opik from traces
-make evals         # eval harness (extraction/ranking/tailoring/trajectory/calibration)
-make gates         # deterministic regression gate (no LLM calls)
-make search-bench  # paired before/after source timing
-make queue         # create the Opik annotation queue
-make lint          # ruff
-```
-
-## 🛠️ Troubleshooting
-
-- **All jobs say `source: cache`**: no live-source keys or no network. Expected; the cache is the offline fallback.
-- **"Couldn't read a profile ... api_key"**: add an LLM key to `.env`, or set `SCOUT_MODEL` to a free `groq:`/`ollama:` model.
-- **No traces in Opik**: check `OPIK_ENABLED=true`, `OPIK_API_KEY`, `OPIK_WORKSPACE`. See [`docs/opik_setup.md`](docs/opik_setup.md).
-
-**Cost:** reproducing everything in Parts 1 and 2 is a few dollars end to end with API models (the 15-case tailoring batch cost $0.37), or free with local models and free tiers.
-
----
-
-<div align="center">
-  <p><strong>Clone it, add one LLM key, <code>make app</code>, and drop in a fixture CV.</strong></p>
-  <p><em>Built with love by <a href="https://jamwithai.substack.com/">Jam with AI</a></em></p>
-</div>
-
-## 📄 License
-
-MIT. See [LICENSE](LICENSE).
+MIT. Original work © Jam with AI; additions © 2026 Rafael Gonzalez.
