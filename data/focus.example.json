@@ -1,6 +1,21 @@
 {
   "focuses": [
-    {"name": "petroleo", "roles": ["Petroleum Engineer", "Reservoir Engineer", "Production Engineer", "Drilling Engineer"]},
-    {"name": "plan-b-proyectos", "roles": ["Project Manager energy", "Operations Engineer", "HSE / Root cause analysis engineer"]}
+    {
+      "name": "petroleo",
+      "roles": [
+        "Ingeniero de petróleos",
+        "Ingeniero de yacimientos",
+        "Ingeniero de producción",
+        "Ingeniero de perforación"
+      ]
+    },
+    {
+      "name": "plan-b-proyectos",
+      "roles": [
+        "Ingeniero de proyectos oil and gas",
+        "Project Manager energía",
+        "Ingeniero HSE"
+      ]
+    }
   ]
 }

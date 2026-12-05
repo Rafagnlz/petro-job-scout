@@ -20,7 +20,20 @@ This repo starts from the MIT-licensed [Observable Job Agent](https://github.com
 | **Claude support** | `SCOUT_MODEL=anthropic:...` with your own `ANTHROPIC_API_KEY`. |
 | **Windows installer** | `scripts/install_windows.ps1 [-Schedule]` installs everything and schedules the 7:30 AM run. |
 
+## Where the jobs come from (checked with real searches on 4 Dec 2026)
+
+| Source | Needs | What it gave |
+|---|---|---|
+| **JSearch** (OpenWeb Ninja; Google-for-Jobs aggregator, so it surfaces postings that originate on LinkedIn, Indeed, company sites, staffing firms…) | API key | **Real oil & gas jobs**: 10 results for "reservoir engineer oil and gas" (remote) and 10 for "ingeniero de petróleos" in Colombia (Manpower, Wood, SierraCol, LHR…). With the English query "petroleum engineer in Colombia" it returned **0**: query language matters (the agent is now told to search in the local language, and `focus.json` uses Spanish roles). |
+| **Adzuna** | free key | Implemented; **no data for Colombia** (it is skipped there). Useful for other countries. |
+| **Remotive** | none | Works, but it is remote tech jobs: for oil & gas it only adds noise (copywriters, developers); the ranker scores them low and the 50-point floor drops them. |
+| Offline cache | none | ~247 sample jobs (mostly tech) so the app runs without keys. |
+
+So: **3 live sources + 1 offline cache; for petroleum, practically one (JSearch)**. Direct access to LinkedIn, Indeed or Upwork is not used (their terms forbid it).
+
 ## Install (Windows)
+
+Step-by-step guide for non-technical users (Spanish): **[INSTALAR.md](INSTALAR.md)**.
 
 1. Download this repository (Code → Download ZIP) and unzip it, or `git clone` it.
 2. Open PowerShell in that folder and run: `.\scripts\install_windows.ps1 -Schedule`

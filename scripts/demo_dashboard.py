@@ -1,6 +1,6 @@
 """Open the dashboard with made-up sample data (a throwaway database, never the real tracker).
 
-    uv run python scripts/demo_dashboard.py
+uv run python scripts/demo_dashboard.py
 """
 
 import tempfile
@@ -25,8 +25,14 @@ def main() -> None:
     tmp = Path(tempfile.mkdtemp()) / "demo.db"
     tracker = Tracker(tmp)
     for i, (title, company, loc, score, status, ok, gaps) in enumerate(SAMPLE):
-        job = JobPosting(job_id=f"demo-{i}", title=title, company=company, location=loc, url="https://example.com", source="cache")
-        tracker.upsert_ranked(RankedJob(job=job, fit_score=score, fit_explanation="Dato de ejemplo (no es una oferta real).", matched_skills=ok, gaps=gaps))
+        job = JobPosting(
+            job_id=f"demo-{i}", title=title, company=company, location=loc, url="https://example.com", source="cache"
+        )
+        tracker.upsert_ranked(
+            RankedJob(
+                job=job, fit_score=score, fit_explanation="Dato de ejemplo (no es una oferta real).", matched_skills=ok, gaps=gaps
+            )
+        )
         if status != "nueva":
             tracker.set_status(job.job_id, status, "demo")
     # make the 'aplicada' one old enough to trigger the follow-up reminder

@@ -26,7 +26,9 @@ _SYSTEM = (
     "Build the query around the candidate's most recent and most relevant "
     "experience — their current or latest role and strongest skills, at the right "
     "seniority — rather than a broad catch-all or an older, adjacent role. "
-    "Pick a country code from their location and set the remote flag from their preference."
+    "Pick a country code from their location and set the remote flag from their preference. "
+    "Write the query in the language local job ads use in that country (for example Spanish for Colombia: "
+    "'ingeniero de petróleos', not 'petroleum engineer'), because job boards match the ad's own wording."
 )
 
 
